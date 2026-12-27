@@ -1,18 +1,39 @@
 /* ==========================================================================
    COUNTDOWN // 2027 — Swiss Editorial Engine
+   - Real-time WIB / WITA / WIT countdown (auto-detected + manual switch)
    - Apple-style rolling digit wheels
-   - Light Theme (Gallery Paper + Swiss Confetti on Midnight)
-   - Dark Theme (Midnight NYE 2027 + Fireworks Canvas + Real MP3 Audio SFX)
+   - Fireworks + real MP3 audio SFX trigger ONLY when timer reaches 00:00:00
+     (or during "Simulasi 2027") in Dark Theme
    ========================================================================== */
 
 (function () {
   "use strict";
 
-  const TARGET_DATE = new Date(2027, 0, 1, 0, 0, 0, 0);
-  const YEAR_START = new Date(2026, 0, 1, 0, 0, 0, 0);
-  const YEAR_SPAN_MS = TARGET_DATE.getTime() - YEAR_START.getTime();
-  const AUDIO_SRC = "./assets/fireworks.mp3";
+  const ZONES = {
+    WIB: {
+      code: "WIB",
+      utcLabel: "UTC+7",
+      offsetMin: 7 * 60,
+      targetUtcMs: Date.UTC(2026, 11, 31, 17, 0, 0, 0),
+      yearStartUtcMs: Date.UTC(2025, 11, 31, 17, 0, 0, 0),
+    },
+    WITA: {
+      code: "WITA",
+      utcLabel: "UTC+8",
+      offsetMin: 8 * 60,
+      targetUtcMs: Date.UTC(2026, 11, 31, 16, 0, 0, 0),
+      yearStartUtcMs: Date.UTC(2025, 11, 31, 16, 0, 0, 0),
+    },
+    WIT: {
+      code: "WIT",
+      utcLabel: "UTC+9",
+      offsetMin: 9 * 60,
+      targetUtcMs: Date.UTC(2026, 11, 31, 15, 0, 0, 0),
+      yearStartUtcMs: Date.UTC(2025, 11, 31, 15, 0, 0, 0),
+    },
+  };
 
+  const AUDIO_SRC = "./assets/fireworks.mp3";
   const ID_DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
   const ID_MONTHS = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -21,9 +42,13 @@
 
   // DOM References
   const dom = {
-    tzReadout: document.getElementById("tz-readout"),
+    tzBtns: document.querySelectorAll(".tz-btn"),
+    tzOffset: document.getElementById("tz-offset"),
+    dateLabel: document.getElementById("date-label"),
+    clockLabel: document.getElementById("clock-label"),
     currentDate: document.getElementById("current-date"),
     liveClock: document.getElementById("live-clock"),
+    celebrationTzStamp: document.getElementById("celebration-tz-stamp"),
     issueTag: document.getElementById("issue-tag"),
     introCopy: document.getElementById("intro-copy"),
     footerHint: document.getElementById("footer-hint"),
@@ -53,8 +78,10 @@
   };
 
   const state = {
+    tz: "WIB",
     theme: "light",
     audioEnabled: false,
+    userMutedManually: false,
     isSimulating: false,
     celebrating: false,
     prevValues: { d: null, h: null, m: null, s: null },
@@ -64,36 +91,15 @@
     return String(Math.max(0, Math.floor(value))).padStart(2, "0");
   }
 
-  function detectTimezoneLabel() {
+  function detectIndonesianZone() {
     const offsetMin = -new Date().getTimezoneOffset();
-    const sign = offsetMin >= 0 ? "+" : "-";
-    const absMin = Math.abs(offsetMin);
-    const hours = Math.floor(absMin / 60);
-    const mins = absMin % 60;
-    const utcStr = mins === 0 ? `UTC${sign}${hours}` : `UTC${sign}${hours}:${pad2(mins)}`;
-
-    let zoneName = "";
-    try {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-      if (offsetMin === 420 && tz.includes("Asia/")) zoneName = "WIB";
-      else if (offsetMin === 480 && tz.includes("Asia/")) zoneName = "WITA";
-      else if (offsetMin === 540 && tz.includes("Asia/")) zoneName = "WIT";
-      else {
-        const parts = new Intl.DateTimeFormat("id-ID", { timeZoneName: "short" }).formatToParts(new Date());
-        const tzPart = parts.find((p) => p.type === "timeZoneName");
-        if (tzPart && !tzPart.value.startsWith("GMT") && !tzPart.value.startsWith("UTC")) {
-          zoneName = tzPart.value;
-        }
-      }
-    } catch {
-      // Fallback to UTC offset only
-    }
-
-    return zoneName ? `${zoneName} / ${utcStr}` : utcStr;
+    if (offsetMin === 540) return "WIT";
+    if (offsetMin === 480) return "WITA";
+    return "WIB";
   }
 
   // =========================================================================
-  // 1. Real MP3 Fireworks Audio Controller (./assets/fireworks.mp3)
+  // 1. Real MP3 Fireworks Audio Controller (Active ONLY on Celebration)
   // =========================================================================
   const sfx = (function createFireworkAudio() {
     const POOL_SIZE = 4;
@@ -109,7 +115,7 @@
     }
 
     function playBurst(force = false) {
-      if (!state.audioEnabled || state.theme !== "dark") return;
+      if (!state.audioEnabled || state.theme !== "dark" || !state.celebrating) return;
       const now = performance.now();
       if (!force && now - lastPlayAt < 1100) return;
       lastPlayAt = now;
@@ -119,10 +125,9 @@
 
       try {
         audio.pause();
-        // Start at varied natural burst offsets inside the 6s sample
         const offsets = [0, 0.9, 1.8, 2.7];
         audio.currentTime = force ? 0 : offsets[Math.floor(Math.random() * offsets.length)];
-        audio.volume = force ? 0.8 : 0.52 + Math.random() * 0.22;
+        audio.volume = force ? 0.82 : 0.55 + Math.random() * 0.2;
         audio.play().catch(() => {});
       } catch {
         // Ignore playback errors before user gesture
@@ -130,7 +135,7 @@
     }
 
     function startCelebrationLoop() {
-      if (!state.audioEnabled || state.theme !== "dark") return;
+      if (!state.audioEnabled || state.theme !== "dark" || !state.celebrating) return;
       stopCelebrationLoop();
       if (!celebrationLoop) {
         celebrationLoop = new Audio(AUDIO_SRC);
@@ -252,7 +257,7 @@
   }
 
   // =========================================================================
-  // 3. Dark-Mode Exclusive Fireworks Engine (NYE 2027 Midnight Palette)
+  // 3. Dark-Mode Fireworks Engine (Triggers ONLY on 00:00:00 / Celebration)
   // =========================================================================
   const fireworks = (function createFireworksEngine() {
     const ctx = dom.fireworksCanvas.getContext("2d");
@@ -263,8 +268,7 @@
     let height = 0;
     let running = false;
     let rafId = null;
-    let finaleInterval = null;
-    let nextAmbientAt = 0;
+    let nextLaunchAt = 0;
 
     let stars = [];
     let rockets = [];
@@ -360,12 +364,11 @@
       if (!running) return;
       ctx.clearRect(0, 0, width, height);
 
-      if (nowMs >= nextAmbientAt && document.visibilityState !== "hidden") {
+      if (nowMs >= nextLaunchAt && document.visibilityState !== "hidden") {
         launchTo();
-        nextAmbientAt = nowMs + (state.celebrating ? 900 : 3200 + Math.random() * 2400);
+        nextLaunchAt = nowMs + 750 + Math.random() * 650;
       }
 
-      // Subtle stars
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
         const a = s.alpha * (0.55 + 0.45 * Math.sin(nowMs * s.speed + s.phase));
@@ -375,7 +378,6 @@
         ctx.fill();
       }
 
-      // Soft radial flashes
       for (let i = flashes.length - 1; i >= 0; i--) {
         const f = flashes[i];
         f.alpha -= 0.012;
@@ -395,7 +397,6 @@
         ctx.restore();
       }
 
-      // Ascending rockets
       for (let i = rockets.length - 1; i >= 0; i--) {
         const r = rockets[i];
         r.trail.push({ x: r.x, y: r.y });
@@ -431,7 +432,6 @@
         ctx.fill();
       }
 
-      // Burst streaks
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.px = p.x;
@@ -463,26 +463,9 @@
       rafId = window.requestAnimationFrame(render);
     }
 
-    function launchSalvo(count = 3, forceSound = false) {
+    function launchSalvo(count = 4, forceSound = false) {
       for (let i = 0; i < count; i++) {
-        window.setTimeout(() => launchTo(undefined, undefined, forceSound && i === 0), i * 210);
-      }
-    }
-
-    function startFinale() {
-      stopFinale();
-      launchSalvo(4, true);
-      finaleInterval = window.setInterval(() => {
-        if (running && state.celebrating) {
-          launchTo();
-        }
-      }, 950);
-    }
-
-    function stopFinale() {
-      if (finaleInterval) {
-        window.clearInterval(finaleInterval);
-        finaleInterval = null;
+        window.setTimeout(() => launchTo(undefined, undefined, forceSound && i === 0), i * 190);
       }
     }
 
@@ -490,14 +473,13 @@
       if (running) return;
       running = true;
       resize();
-      nextAmbientAt = performance.now() + 900;
-      launchSalvo(2, false);
+      nextLaunchAt = performance.now() + 650;
+      launchSalvo(4, true);
       rafId = window.requestAnimationFrame(render);
     }
 
     function stop() {
       running = false;
-      stopFinale();
       if (rafId) {
         window.cancelAnimationFrame(rafId);
         rafId = null;
@@ -512,7 +494,7 @@
       if (running) resize();
     });
 
-    return { start, stop, launchTo, launchSalvo, startFinale, stopFinale };
+    return { start, stop, launchTo, launchSalvo };
   })();
 
   // =========================================================================
@@ -628,24 +610,67 @@
   })();
 
   // =========================================================================
-  // 5. Theme, Audio & Celebration State Coordination
+  // 5. Timezone, Theme, Audio & Celebration State Coordination
   // =========================================================================
+  function updateCopyAndHints() {
+    const z = ZONES[state.tz];
+    dom.tzOffset.textContent = z.utcLabel;
+    dom.dateLabel.textContent = `Tanggal (${z.code})`;
+    dom.clockLabel.textContent = `Jam Sekarang (${z.code})`;
+    dom.celebrationTzStamp.textContent = `01.01.2027 · 00:00:00 ${z.code}`;
+
+    if (state.theme === "dark") {
+      dom.issueTag.textContent = `MALAM TAHUN BARU 2027 · ${z.code} (${z.utcLabel})`;
+      dom.introCopy.textContent = state.celebrating
+        ? "Selamat Tahun Baru 2027! Klik area langit kapan saja untuk meluncurkan kembang api tambahan."
+        : `Mode malam Tahun Baru 2027 aktif (${z.code}). Kembang api dan efek suara akan otomatis menyala saat hitung mundur mencapai 00:00:00.`;
+      dom.footerHint.textContent = state.celebrating
+        ? `KLIK LANGIT UNTUK KEMBANG API · 01 JAN 2027 ${z.code}`
+        : `KEMBANG API & SFX AKTIF SAAT 00:00:00 ${z.code}`;
+    } else {
+      dom.issueTag.textContent = `EDISI PERGANTIAN TAHUN · 2026 — 2027 (${z.code})`;
+      dom.introCopy.textContent =
+        `Penghitung waktu presisi yang disinkronkan real-time untuk zona waktu ${z.code} (${z.utcLabel}) menuju 1 Januari 2027 pukul 00:00:00.`;
+      dom.footerHint.textContent = `TARGET: 2027-01-01 00:00:00 ${z.code} (${z.utcLabel})`;
+    }
+  }
+
   function syncCelebrationEffects() {
     if (state.celebrating) {
       if (state.theme === "dark") {
         confetti.stop();
-        fireworks.startFinale();
+        fireworks.start();
         sfx.startCelebrationLoop();
       } else {
-        fireworks.stopFinale();
-        sfx.stopCelebrationLoop();
+        fireworks.stop();
+        sfx.stopAll();
         confetti.start();
       }
     } else {
       confetti.stop();
-      fireworks.stopFinale();
-      sfx.stopCelebrationLoop();
+      fireworks.stop();
+      sfx.stopAll();
     }
+    updateCopyAndHints();
+  }
+
+  function applyTimezone(tzKey) {
+    if (!ZONES[tzKey]) return;
+    state.tz = tzKey;
+    try {
+      window.localStorage.setItem("countdown2027_tz", tzKey);
+    } catch {
+      // Ignore storage error
+    }
+
+    dom.tzBtns.forEach((btn) => {
+      const active = btn.getAttribute("data-tz") === tzKey;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+
+    updateCopyAndHints();
+    updateClock();
   }
 
   function applyTheme(themeName) {
@@ -665,21 +690,6 @@
     dom.themeDarkBtn.classList.toggle("is-active", isDark);
     dom.themeDarkBtn.setAttribute("aria-pressed", String(isDark));
 
-    if (isDark) {
-      dom.issueTag.textContent = "MALAM TAHUN BARU 2027 · EDISI KEMBANG API";
-      dom.introCopy.textContent =
-        "Mode malam Tahun Baru 2027 aktif. Klik area langit kapan saja untuk meluncurkan kembang api beserta efek suaranya.";
-      dom.footerHint.textContent = "KLIK LANGIT UNTUK KEMBANG API · TARGET: 2027-01-01 00:00:00";
-      fireworks.start();
-    } else {
-      dom.issueTag.textContent = "EDISI PERGANTIAN TAHUN · 2026 — 2027";
-      dom.introCopy.textContent =
-        "Penghitung waktu presisi yang disinkronkan secara otomatis dengan jam lokal perangkat Anda menuju tengah malam 1 Januari 2027.";
-      dom.footerHint.textContent = "TARGET: 2027-01-01 00:00:00";
-      fireworks.stop();
-      sfx.stopAll();
-    }
-
     syncCelebrationEffects();
   }
 
@@ -698,20 +708,24 @@
     syncCelebrationEffects();
   }
 
-  // --- Main Real-Time Tick ---
+  // --- Main Real-Time Tick (Locked to Selected WIB / WITA / WIT) ---
   function updateClock() {
-    const now = new Date();
-    const nowMs = now.getTime();
+    const z = ZONES[state.tz];
+    const nowUtcMs = Date.now();
+    const shifted = new Date(nowUtcMs + z.offsetMin * 60000);
 
-    dom.currentDate.textContent = `${ID_DAYS[now.getDay()]}, ${now.getDate()} ${ID_MONTHS[now.getMonth()]} ${now.getFullYear()}`;
-    dom.liveClock.textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+    dom.currentDate.textContent =
+      `${ID_DAYS[shifted.getUTCDay()]}, ${shifted.getUTCDate()} ${ID_MONTHS[shifted.getUTCMonth()]} ${shifted.getUTCFullYear()}`;
+    dom.liveClock.textContent =
+      `${pad2(shifted.getUTCHours())}:${pad2(shifted.getUTCMinutes())}:${pad2(shifted.getUTCSeconds())}`;
 
-    const rawPct = ((nowMs - YEAR_START.getTime()) / YEAR_SPAN_MS) * 100;
+    const yearSpan = z.targetUtcMs - z.yearStartUtcMs;
+    const rawPct = ((nowUtcMs - z.yearStartUtcMs) / yearSpan) * 100;
     const clampedPct = state.isSimulating ? 100 : Math.min(100, Math.max(0, rawPct));
     dom.progressPct.textContent = `${clampedPct.toFixed(2)}% selesai`;
     dom.progressFill.style.width = `${clampedPct.toFixed(3)}%`;
 
-    const diffMs = TARGET_DATE.getTime() - nowMs;
+    const diffMs = z.targetUtcMs - nowUtcMs;
     if (state.isSimulating || diffMs <= 0) {
       setCelebrationMode(true);
       dom.liveLabel.textContent = state.isSimulating ? "SIMULASI" : "2027 LIVE";
@@ -734,22 +748,21 @@
   }
 
   // --- Event Listeners ---
+  dom.tzBtns.forEach((btn) => {
+    btn.addEventListener("click", () => applyTimezone(btn.getAttribute("data-tz")));
+  });
+
   dom.themeLightBtn.addEventListener("click", () => applyTheme("light"));
   dom.themeDarkBtn.addEventListener("click", () => applyTheme("dark"));
 
   dom.audioBtn.addEventListener("click", () => {
     state.audioEnabled = !state.audioEnabled;
+    state.userMutedManually = !state.audioEnabled;
     updateAudioUI();
 
     if (state.audioEnabled) {
-      // Automatically switch to Dark Theme so fireworks & audio pair immediately
-      if (state.theme !== "dark") {
-        applyTheme("dark");
-      }
-      if (state.celebrating) {
+      if (state.celebrating && state.theme === "dark") {
         sfx.startCelebrationLoop();
-      } else {
-        fireworks.launchSalvo(2, true);
       }
     } else {
       sfx.stopAll();
@@ -757,13 +770,13 @@
   });
 
   dom.launchBtn.addEventListener("click", () => {
-    if (state.theme === "dark") {
+    if (state.theme === "dark" && state.celebrating) {
       fireworks.launchSalvo(3, true);
     }
   });
 
   dom.fireworksCanvas.addEventListener("click", (e) => {
-    if (state.theme !== "dark") return;
+    if (state.theme !== "dark" || !state.celebrating) return;
     const rect = dom.fireworksCanvas.getBoundingClientRect();
     fireworks.launchTo(e.clientX - rect.left, e.clientY - rect.top, true);
   });
@@ -773,20 +786,31 @@
     dom.simBtn.classList.toggle("is-active", state.isSimulating);
     dom.simBtn.setAttribute("aria-pressed", String(state.isSimulating));
     dom.simBtnLabel.textContent = state.isSimulating ? "Kembali ke Real-Time" : "Simulasi 2027";
+
+    // Enable fireworks audio automatically during Dark Mode simulation unless muted manually
+    if (state.isSimulating && state.theme === "dark" && !state.userMutedManually) {
+      state.audioEnabled = true;
+      updateAudioUI();
+    }
+
     updateClock();
   });
 
   // --- Initialize ---
-  dom.tzReadout.textContent = detectTimezoneLabel();
-  let savedTheme = "light";
+  let initialTz = detectIndonesianZone();
+  let initialTheme = "light";
   try {
-    const stored = window.localStorage.getItem("countdown2027_theme");
-    if (stored === "dark" || stored === "light") savedTheme = stored;
+    const savedTz = window.localStorage.getItem("countdown2027_tz");
+    if (savedTz && ZONES[savedTz]) initialTz = savedTz;
+    const savedTheme = window.localStorage.getItem("countdown2027_theme");
+    if (savedTheme === "dark" || savedTheme === "light") initialTheme = savedTheme;
   } catch {
     // Ignore storage error
   }
+
   updateAudioUI();
-  applyTheme(savedTheme);
+  applyTimezone(initialTz);
+  applyTheme(initialTheme);
   updateClock();
   window.setInterval(updateClock, 250);
 })();

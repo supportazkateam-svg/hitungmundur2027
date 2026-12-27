@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>COUNTDOWN // 2027 — Hitung Mundur Tahun Baru 2027</title>
-  <meta name="description" content="Hitung mundur real-time menuju Tahun Baru 2027 dalam gaya desain Modern Editorial & Swiss Grid dengan pilihan tema terang dan tema gelap malam kembang api." />
+  <title>COUNTDOWN // 2027 — Hitung Mundur Tahun Baru 2027 (WIB, WITA, WIT)</title>
+  <meta name="description" content="Hitung mundur real-time menuju Tahun Baru 2027 untuk zona waktu WIB, WITA, dan WIT dalam gaya desain Modern Editorial & Swiss Grid dengan tema terang dan tema gelap malam kembang api." />
 
   <!-- Editorial & Monospace Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body data-theme="light">
-  <!-- Dark-Mode Exclusive Fireworks Canvas -->
+  <!-- Dark-Mode Exclusive Fireworks Canvas (Active on 00:00:00 / New Year 2027) -->
   <canvas id="fireworks-canvas" aria-hidden="true"></canvas>
 
   <!-- Minimalist Swiss Confetti Canvas (Active in Light Mode Celebration) -->
@@ -34,7 +34,12 @@
         <span class="live-dot" aria-hidden="true"></span>
         <span id="live-label" class="live-text">LIVE</span>
         <span class="header-sep" aria-hidden="true">/</span>
-        <span id="tz-readout" class="tz-inline">Mendeteksi zona...</span>
+        <div class="tz-switch" role="group" aria-label="Pilih zona waktu Indonesia">
+          <button type="button" class="tz-btn is-active" data-tz="WIB" aria-pressed="true">WIB</button>
+          <button type="button" class="tz-btn" data-tz="WITA" aria-pressed="false">WITA</button>
+          <button type="button" class="tz-btn" data-tz="WIT" aria-pressed="false">WIT</button>
+        </div>
+        <span id="tz-offset" class="tz-offset">UTC+7</span>
       </div>
 
       <div class="header-cell header-controls">
@@ -61,7 +66,7 @@
           </button>
         </div>
 
-        <button type="button" id="audio-btn" class="audio-btn" aria-pressed="false" title="Aktifkan suara kembang api (Tema Gelap)">
+        <button type="button" id="audio-btn" class="audio-btn" aria-pressed="false" title="Aktifkan suara kembang api saat Tahun Baru (Tema Gelap)">
           <svg id="audio-icon-off" class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <line x1="23" y1="9" x2="17" y2="15"></line>
@@ -90,16 +95,16 @@
 
         <div class="intro-meta-col">
           <p id="intro-copy" class="intro-copy">
-            Penghitung waktu presisi yang disinkronkan secara otomatis dengan jam lokal perangkat Anda menuju tengah malam 1 Januari 2027.
+            Penghitung waktu presisi yang disinkronkan secara otomatis untuk zona waktu Indonesia (WIB, WITA, WIT) menuju 1 Januari 2027 pukul 00:00:00.
           </p>
 
           <dl class="meta-spec-list">
             <div class="meta-spec">
-              <dt>Tanggal Hari Ini</dt>
+              <dt id="date-label">Tanggal (WIB)</dt>
               <dd id="current-date">—</dd>
             </div>
             <div class="meta-spec">
-              <dt>Jam Lokal</dt>
+              <dt id="clock-label">Jam Sekarang (WIB)</dt>
               <dd id="live-clock">00:00:00</dd>
             </div>
           </dl>
@@ -168,7 +173,7 @@
                 <line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line>
                 <line x1="18.4" y1="5.6" x2="5.6" y2="18.4"></line>
               </svg>
-              <span>01.01.2027 · 00:00:00</span>
+              <span id="celebration-tz-stamp">01.01.2027 · 00:00:00 WIB</span>
             </p>
             <h2 class="celebration-heading">
               Selamat <em>Tahun Baru</em> 2027.
@@ -205,11 +210,11 @@
     <!-- 5. Minimal Footer & Controls -->
     <footer class="footer-bar">
       <div class="footer-left">
-        <span id="footer-hint">TARGET: 2027-01-01 00:00:00</span>
+        <span id="footer-hint">TARGET: 2027-01-01 00:00:00 WIB</span>
       </div>
 
       <div class="footer-actions">
-        <button id="launch-btn" type="button" class="sim-btn dark-only-btn">
+        <button id="launch-btn" type="button" class="sim-btn celebration-dark-btn">
           <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
             <line x1="12" y1="3" x2="12" y2="9"></line>
             <line x1="12" y1="15" x2="12" y2="21"></line>
