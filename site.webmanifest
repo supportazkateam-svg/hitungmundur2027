@@ -1,17 +1,20 @@
 {
+  "id": "https://hitungmundur2027.my.id/",
   "name": "Hitung Mundur Tahun Baru 2027",
-  "short_name": "NYE 2027",
-  "description": "Hitung mundur real-time menuju Tahun Baru 2027 untuk WIB, WITA, dan WIT dengan kembang api interaktif.",
+  "short_name": "Countdown 2027",
+  "description": "Hitung mundur Tahun Baru 2027 real-time untuk WIB, WITA, dan WIT dengan mode malam kembang api, layar penuh, dan widget embed.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#05060a",
-  "theme_color": "#05060a",
+  "background_color": "#F5F4F0",
+  "theme_color": "#F5F4F0",
   "lang": "id-ID",
   "icons": [
     {
       "src": "/assets/favicon.svg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }

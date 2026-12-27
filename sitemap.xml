@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>/</loc>
+    <loc>https://hitungmundur2027.my.id/</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://hitungmundur2027.my.id/assets/og-image.jpg</image:loc>
+      <image:title>Hitung Mundur Tahun Baru 2027 Real-Time (WIB, WITA, WIT)</image:title>
+      <image:caption>Timer hitung mundur Tahun Baru 2027 presisi untuk zona waktu Indonesia dengan tema malam kembang api dan widget embed.</image:caption>
+    </image:image>
   </url>
 </urlset>

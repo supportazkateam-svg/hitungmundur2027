@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 
-Sitemap: /sitemap.xml
+Host: https://hitungmundur2027.my.id
+Sitemap: https://hitungmundur2027.my.id/sitemap.xml
