@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COUNTDOWN // 2027 — Hitung Mundur Tahun Baru 2027</title>
+  <meta name="description" content="Hitung mundur real-time menuju Tahun Baru 2027 dalam gaya desain Modern Editorial & Swiss Grid dengan pilihan tema terang dan tema gelap malam kembang api." />
+
+  <!-- Editorial & Monospace Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body data-theme="light">
+  <!-- Dark-Mode Exclusive Fireworks Canvas -->
+  <canvas id="fireworks-canvas" aria-hidden="true"></canvas>
+
+  <!-- Minimalist Swiss Confetti Canvas (Active in Light Mode Celebration) -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="swiss-frame">
+    <!-- 1. Minimalist Header -->
+    <header class="header-bar">
+      <div class="header-cell brand-label">
+        <span>COUNTDOWN // 2027</span>
+      </div>
+
+      <div class="header-cell header-live" aria-live="polite">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="live-label" class="live-text">LIVE</span>
+        <span class="header-sep" aria-hidden="true">/</span>
+        <span id="tz-readout" class="tz-inline">Mendeteksi zona...</span>
+      </div>
+
+      <div class="header-cell header-controls">
+        <div class="theme-switch" role="group" aria-label="Pilih tema tampilan">
+          <button type="button" id="theme-light-btn" class="switch-btn is-active" data-theme-choice="light" aria-pressed="true">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <line x1="12" y1="2" x2="12" y2="5"></line>
+              <line x1="12" y1="19" x2="12" y2="22"></line>
+              <line x1="4.93" y1="4.93" x2="7.05" y2="7.05"></line>
+              <line x1="16.95" y1="16.95" x2="19.07" y2="19.07"></line>
+              <line x1="2" y1="12" x2="5" y2="12"></line>
+              <line x1="19" y1="12" x2="22" y2="12"></line>
+              <line x1="4.93" y1="19.07" x2="7.05" y2="16.95"></line>
+              <line x1="16.95" y1="7.05" x2="19.07" y2="4.93"></line>
+            </svg>
+            <span>Terang</span>
+          </button>
+          <button type="button" id="theme-dark-btn" class="switch-btn" data-theme-choice="dark" aria-pressed="false">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span>Gelap</span>
+          </button>
+        </div>
+
+        <button type="button" id="audio-btn" class="audio-btn" aria-pressed="false" title="Aktifkan suara kembang api (Tema Gelap)">
+          <svg id="audio-icon-off" class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <svg id="audio-icon-on" class="icon-svg is-hidden" viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span id="audio-label">SFX Off</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. Main Editorial Stage -->
+    <main class="editorial-main">
+      <!-- Asymmetric Editorial Intro -->
+      <section class="hero-intro" aria-labelledby="page-title">
+        <div class="intro-title-col">
+          <p id="issue-tag" class="issue-tag">EDISI PERGANTIAN TAHUN · 2026 — 2027</p>
+          <h1 id="page-title" class="editorial-title">
+            Menuju <em>Tahun Baru</em> 2027.
+          </h1>
+        </div>
+
+        <div class="intro-meta-col">
+          <p id="intro-copy" class="intro-copy">
+            Penghitung waktu presisi yang disinkronkan secara otomatis dengan jam lokal perangkat Anda menuju tengah malam 1 Januari 2027.
+          </p>
+
+          <dl class="meta-spec-list">
+            <div class="meta-spec">
+              <dt>Tanggal Hari Ini</dt>
+              <dd id="current-date">—</dd>
+            </div>
+            <div class="meta-spec">
+              <dt>Jam Lokal</dt>
+              <dd id="live-clock">00:00:00</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- 3. Countdown Matrix / Celebration View -->
+      <section class="countdown-stage" aria-label="Hitung mundur menuju 1 Januari 2027">
+        <div class="countdown-grid">
+          <article class="time-block">
+            <div class="time-block-head">
+              <span>Hari</span>
+              <span class="block-index">01</span>
+            </div>
+            <div id="val-days" class="time-digits">00</div>
+            <div class="time-unit-footer">
+              <span>Days</span>
+              <span class="unit-sub">24H</span>
+            </div>
+          </article>
+
+          <article class="time-block">
+            <div class="time-block-head">
+              <span>Jam</span>
+              <span class="block-index">02</span>
+            </div>
+            <div id="val-hours" class="time-digits">00</div>
+            <div class="time-unit-footer">
+              <span>Hours</span>
+              <span class="unit-sub">60M</span>
+            </div>
+          </article>
+
+          <article class="time-block">
+            <div class="time-block-head">
+              <span>Menit</span>
+              <span class="block-index">03</span>
+            </div>
+            <div id="val-minutes" class="time-digits">00</div>
+            <div class="time-unit-footer">
+              <span>Minutes</span>
+              <span class="unit-sub">60S</span>
+            </div>
+          </article>
+
+          <article class="time-block time-block-seconds">
+            <div class="time-block-head">
+              <span>Detik</span>
+              <span class="block-index">04</span>
+            </div>
+            <div id="val-seconds" class="time-digits">00</div>
+            <div class="time-unit-footer">
+              <span>Seconds</span>
+              <span class="unit-sub">LIVE</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Automatic Midnight Celebration View -->
+        <div class="celebration-view" role="status" aria-live="assertive">
+          <div>
+            <p class="celebration-kicker">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line>
+                <line x1="18.4" y1="5.6" x2="5.6" y2="18.4"></line>
+              </svg>
+              <span>01.01.2027 · 00:00:00</span>
+            </p>
+            <h2 class="celebration-heading">
+              Selamat <em>Tahun Baru</em> 2027.
+            </h2>
+          </div>
+
+          <div class="celebration-aside">
+            <p class="celebration-note">
+              Babak baru resmi dimulai. Semoga tahun 2027 membawa kejernihan pikiran, karya yang berarti, dan langkah yang terukur.
+            </p>
+            <span class="celebration-stamp">MODE PERAYAAN AKTIF // NYE 2027</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Year 2026 Precision Progress Bar -->
+      <section class="progress-section" aria-label="Progres perjalanan tahun 2026">
+        <div class="progress-left">
+          <div class="progress-labels">
+            <span>Progres Tahun 2026</span>
+            <span id="progress-pct" class="progress-pct">0.00% selesai</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <div class="progress-bounds">
+            <span>01 JAN 2026</span>
+            <span>01 JAN 2027</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 5. Minimal Footer & Controls -->
+    <footer class="footer-bar">
+      <div class="footer-left">
+        <span id="footer-hint">TARGET: 2027-01-01 00:00:00</span>
+      </div>
+
+      <div class="footer-actions">
+        <button id="launch-btn" type="button" class="sim-btn dark-only-btn">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <line x1="12" y1="3" x2="12" y2="9"></line>
+            <line x1="12" y1="15" x2="12" y2="21"></line>
+            <line x1="3" y1="12" x2="9" y2="12"></line>
+            <line x1="15" y1="12" x2="21" y2="12"></line>
+            <line x1="5.6" y1="5.6" x2="9.2" y2="9.2"></line>
+            <line x1="14.8" y1="14.8" x2="18.4" y2="18.4"></line>
+            <line x1="18.4" y1="5.6" x2="14.8" y2="9.2"></line>
+            <line x1="9.2" y1="14.8" x2="5.6" y2="18.4"></line>
+          </svg>
+          <span>Kembang Api</span>
+        </button>
+
+        <button id="sim-btn" type="button" class="sim-btn" aria-pressed="false">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <span id="sim-btn-label">Simulasi 2027</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./script.js" defer></script>
+</body>
+</html>

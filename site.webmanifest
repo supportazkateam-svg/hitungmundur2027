@@ -1,0 +1,17 @@
+{
+  "name": "Hitung Mundur Tahun Baru 2027",
+  "short_name": "NYE 2027",
+  "description": "Hitung mundur real-time menuju Tahun Baru 2027 untuk WIB, WITA, dan WIT dengan kembang api interaktif.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#05060a",
+  "theme_color": "#05060a",
+  "lang": "id-ID",
+  "icons": [
+    {
+      "src": "/assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
