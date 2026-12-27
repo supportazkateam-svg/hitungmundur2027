@@ -244,6 +244,16 @@
           <span>Kembang Api</span>
         </button>
 
+        <button id="widget-open-btn" type="button" class="sim-btn" aria-haspopup="dialog">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          <span>Widget</span>
+        </button>
+
         <button id="sim-btn" type="button" class="sim-btn" aria-pressed="false">
           <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
             <polygon points="6 4 20 12 6 20 6 4"></polygon>
@@ -252,6 +262,63 @@
         </button>
       </div>
     </footer>
+  </div>
+
+  <!-- Swiss Grid Widget & Embed Modal -->
+  <div id="widget-modal" class="widget-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="widget-modal-title">
+    <div class="widget-backdrop" id="widget-backdrop"></div>
+    <div class="widget-dialog">
+      <header class="widget-dialog-head">
+        <div>
+          <p class="widget-dialog-kicker">EMBED &amp; MINI-WINDOW</p>
+          <h2 id="widget-modal-title" class="widget-dialog-title">Widget Hitung Mundur 2027</h2>
+        </div>
+        <button type="button" id="widget-close-btn" class="audio-btn" aria-label="Tutup panel widget">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          <span>Tutup</span>
+        </button>
+      </header>
+
+      <div class="widget-dialog-body">
+        <div class="widget-config-row">
+          <div class="widget-config-group">
+            <span class="widget-config-label">Tema Widget</span>
+            <div class="theme-switch" role="group" aria-label="Pilih tema widget">
+              <button type="button" class="w-theme-btn switch-btn is-active" data-wtheme="light">Terang</button>
+              <button type="button" class="w-theme-btn switch-btn" data-wtheme="dark">Gelap</button>
+              <button type="button" class="w-theme-btn switch-btn" data-wtheme="transparent">Transparan (OBS)</button>
+            </div>
+          </div>
+
+          <div class="widget-config-group">
+            <span class="widget-config-label">Zona Waktu</span>
+            <div class="tz-switch" role="group" aria-label="Pilih zona waktu widget">
+              <button type="button" class="w-tz-btn tz-btn is-active" data-wtz="WIB">WIB</button>
+              <button type="button" class="w-tz-btn tz-btn" data-wtz="WITA">WITA</button>
+              <button type="button" class="w-tz-btn tz-btn" data-wtz="WIT">WIT</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="widget-preview-wrap" class="widget-preview-wrap">
+          <iframe id="widget-preview-frame" title="Pratinjau Widget Hitung Mundur 2027" src="./widget.html?theme=light&tz=WIB" loading="lazy"></iframe>
+        </div>
+
+        <div class="widget-code-block">
+          <span class="widget-config-label">Kode Embed HTML (Iframe — Blog / Notion / Website)</span>
+          <pre id="widget-embed-code" class="widget-code-pre"></pre>
+        </div>
+
+        <div class="widget-dialog-actions">
+          <button type="button" id="widget-copy-embed" class="sim-btn is-active">Salin Kode Embed</button>
+          <button type="button" id="widget-copy-url" class="sim-btn">Salin URL Widget</button>
+          <button type="button" id="widget-popout-btn" class="sim-btn">Buka Mini-Window</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="./script.js" defer></script>

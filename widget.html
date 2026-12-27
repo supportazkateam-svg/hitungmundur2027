@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Widget Hitung Mundur 2027</title>
+  <meta name="robots" content="noindex" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    :root {
+      --w-bg: #F5F4F0;
+      --w-ink: #121212;
+      --w-sub: #52504A;
+      --w-muted: #848178;
+      --w-line: #DCD9D0;
+      --w-accent: #FF4500;
+      --font-serif: "Instrument Serif", Georgia, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body[data-theme="dark"] {
+      --w-bg: #09090B;
+      --w-ink: #F5F4F0;
+      --w-sub: #A6A49C;
+      --w-muted: #6E6C66;
+      --w-line: rgba(245, 244, 240, 0.16);
+    }
+
+    body[data-theme="transparent"] {
+      --w-bg: transparent;
+      --w-ink: #F5F4F0;
+      --w-sub: #D6D3CB;
+      --w-muted: #A6A49C;
+      --w-line: rgba(245, 244, 240, 0.24);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: var(--w-bg);
+      color: var(--w-ink);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .widget-shell {
+      height: 100%;
+      width: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      border: 1px solid var(--w-line);
+      background-color: var(--w-bg);
+    }
+
+    .widget-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--w-line);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .widget-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--w-accent);
+      animation: blink 1.8s infinite ease-in-out;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .widget-tz {
+      color: var(--w-sub);
+    }
+
+    .widget-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: stretch;
+    }
+
+    .w-cell {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 10px 14px;
+    }
+
+    .w-cell + .w-cell {
+      border-left: 1px solid var(--w-line);
+    }
+
+    .w-digits {
+      font-family: var(--font-mono);
+      font-size: clamp(28px, 7.5vw, 56px);
+      font-weight: 400;
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
+    }
+
+    .w-cell-sec .w-digits {
+      color: var(--w-accent);
+    }
+
+    .digit-wheel {
+      display: inline-block;
+      height: 1.08em;
+      overflow: hidden;
+      vertical-align: top;
+    }
+
+    .digit-track {
+      display: flex;
+      flex-direction: column;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .digit-track.is-rolling {
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .digit-glyph {
+      display: block;
+      height: 1.08em;
+      line-height: 1.08em;
+      text-align: center;
+    }
+
+    .w-label {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--w-muted);
+    }
+
+    .widget-done {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 6vw, 48px);
+      line-height: 1.05;
+    }
+
+    .widget-done em {
+      font-style: italic;
+      color: var(--w-accent);
+    }
+
+    body.is-done .widget-grid {
+      display: none;
+    }
+
+    body.is-done .widget-done {
+      display: flex;
+    }
+
+    .widget-bottom {
+      padding: 8px 16px 10px;
+      border-top: 1px solid var(--w-line);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .w-prog-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--w-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .w-prog-meta strong {
+      color: var(--w-ink);
+      font-weight: 600;
+    }
+
+    .w-track {
+      width: 100%;
+      height: 2px;
+      background: var(--w-line);
+      overflow: hidden;
+    }
+
+    .w-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--w-accent);
+      transition: width 0.25s linear;
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="widget-shell">
+    <header class="widget-top">
+      <div class="widget-brand">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>COUNTDOWN // 2027</span>
+      </div>
+      <span id="w-tz" class="widget-tz">WIB · UTC+7</span>
+    </header>
+
+    <main class="widget-grid" aria-label="Widget Hitung Mundur Tahun Baru 2027">
+      <div class="w-cell">
+        <div id="wd" class="w-digits">00</div>
+        <div class="w-label">Hari</div>
+      </div>
+      <div class="w-cell">
+        <div id="wh" class="w-digits">00</div>
+        <div class="w-label">Jam</div>
+      </div>
+      <div class="w-cell">
+        <div id="wm" class="w-digits">00</div>
+        <div class="w-label">Menit</div>
+      </div>
+      <div class="w-cell w-cell-sec">
+        <div id="ws" class="w-digits">00</div>
+        <div class="w-label">Detik</div>
+      </div>
+    </main>
+
+    <div class="widget-done" role="status" aria-live="polite">
+      Selamat <em>Tahun Baru</em> 2027.
+    </div>
+
+    <footer class="widget-bottom">
+      <div class="w-prog-meta">
+        <span>2026</span>
+        <strong id="w-pct">0.00%</strong>
+      </div>
+      <div class="w-track" aria-hidden="true">
+        <div id="w-fill" class="w-fill"></div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const ZONES = {
+        WIB: { code: "WIB", utc: "UTC+7", target: Date.UTC(2026, 11, 31, 17, 0, 0, 0), start: Date.UTC(2025, 11, 31, 17, 0, 0, 0) },
+        WITA: { code: "WITA", utc: "UTC+8", target: Date.UTC(2026, 11, 31, 16, 0, 0, 0), start: Date.UTC(2025, 11, 31, 16, 0, 0, 0) },
+        WIT: { code: "WIT", utc: "UTC+9", target: Date.UTC(2026, 11, 31, 15, 0, 0, 0), start: Date.UTC(2025, 11, 31, 15, 0, 0, 0) },
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      const themeParam = (params.get("theme") || "light").toLowerCase();
+      document.body.setAttribute(
+        "data-theme",
+        ["light", "dark", "transparent"].includes(themeParam) ? themeParam : "light"
+      );
+
+      function detectZone() {
+        const off = -new Date().getTimezoneOffset();
+        if (off === 540) return "WIT";
+        if (off === 480) return "WITA";
+        return "WIB";
+      }
+
+      const tzParam = (params.get("tz") || "").toUpperCase();
+      const zone = ZONES[tzParam] || ZONES[detectZone()];
+      document.getElementById("w-tz").textContent = `${zone.code} · ${zone.utc}`;
+
+      function pad2(v) {
+        return String(Math.max(0, Math.floor(v))).padStart(2, "0");
+      }
+
+      function createRoller(el) {
+        let cur = "";
+        const timers = new WeakMap();
+        function mk(ch) {
+          const w = document.createElement("span");
+          w.className = "digit-wheel";
+          w.innerHTML = `<span class="digit-track"><span class="digit-glyph">${ch}</span></span>`;
+          return w;
+        }
+        function roll(wheel, prev, next, delay) {
+          const track = wheel.querySelector(".digit-track");
+          if (!track) return;
+          const prevT = timers.get(track);
+          if (prevT) clearTimeout(prevT);
+          const run = () => {
+            track.classList.remove("is-rolling");
+            track.innerHTML = `<span class="digit-glyph">${next}</span><span class="digit-glyph">${prev}</span>`;
+            track.style.transform = "translate3d(0,-50%,0)";
+            void track.offsetHeight;
+            track.classList.add("is-rolling");
+            track.style.transform = "translate3d(0,0,0)";
+            timers.set(track, setTimeout(() => {
+              track.classList.remove("is-rolling");
+              track.innerHTML = `<span class="digit-glyph">${next}</span>`;
+              track.style.transform = "translate3d(0,0,0)";
+            }, 520));
+          };
+          timers.set(track, delay > 0 ? setTimeout(run, delay) : (run(), null));
+        }
+        return function set(nextStr) {
+          if (nextStr === cur) return;
+          if (!cur || cur.length !== nextStr.length) {
+            el.innerHTML = "";
+            for (let i = 0; i < nextStr.length; i++) el.appendChild(mk(nextStr[i]));
+            cur = nextStr;
+            return;
+          }
+          for (let i = 0; i < nextStr.length; i++) {
+            if (cur[i] !== nextStr[i]) roll(el.children[i], cur[i], nextStr[i], (nextStr.length - 1 - i) * 30);
+          }
+          cur = nextStr;
+        };
+      }
+
+      const rollers = {
+        d: createRoller(document.getElementById("wd")),
+        h: createRoller(document.getElementById("wh")),
+        m: createRoller(document.getElementById("wm")),
+        s: createRoller(document.getElementById("ws")),
+      };
+
+      const pctEl = document.getElementById("w-pct");
+      const fillEl = document.getElementById("w-fill");
+
+      function tick() {
+        const now = Date.now();
+        const diff = zone.target - now;
+        const pct = Math.min(100, Math.max(0, ((now - zone.start) / (zone.target - zone.start)) * 100));
+        pctEl.textContent = `${pct.toFixed(2)}%`;
+        fillEl.style.width = `${pct.toFixed(3)}%`;
+
+        if (diff <= 0) {
+          document.body.classList.add("is-done");
+          return;
+        }
+        document.body.classList.remove("is-done");
+        const sec = Math.floor(diff / 1000);
+        rollers.d(pad2(Math.floor(sec / 86400)));
+        rollers.h(pad2(Math.floor((sec % 86400) / 3600)));
+        rollers.m(pad2(Math.floor((sec % 3600) / 60)));
+        rollers.s(pad2(sec % 60));
+      }
+
+      tick();
+      setInterval(tick, 250);
+    })();
+  </script>
+</body>
+</html>

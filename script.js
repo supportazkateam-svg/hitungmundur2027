@@ -79,6 +79,19 @@
     simBtnLabel: document.getElementById("sim-btn-label"),
     liveLabel: document.getElementById("live-label"),
 
+    widgetOpenBtn: document.getElementById("widget-open-btn"),
+    widgetModal: document.getElementById("widget-modal"),
+    widgetBackdrop: document.getElementById("widget-backdrop"),
+    widgetCloseBtn: document.getElementById("widget-close-btn"),
+    widgetPreviewWrap: document.getElementById("widget-preview-wrap"),
+    widgetPreviewFrame: document.getElementById("widget-preview-frame"),
+    widgetEmbedCode: document.getElementById("widget-embed-code"),
+    widgetCopyEmbed: document.getElementById("widget-copy-embed"),
+    widgetCopyUrl: document.getElementById("widget-copy-url"),
+    widgetPopoutBtn: document.getElementById("widget-popout-btn"),
+    wThemeBtns: document.querySelectorAll(".w-theme-btn"),
+    wTzBtns: document.querySelectorAll(".w-tz-btn"),
+
     fireworksCanvas: document.getElementById("fireworks-canvas"),
     confettiCanvas: document.getElementById("confetti-canvas"),
   };
@@ -961,6 +974,12 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    const isWidgetOpen = dom.widgetModal && !dom.widgetModal.classList.contains("is-hidden");
+    if (e.key === "Escape" && isWidgetOpen) {
+      setWidgetModalOpen(false);
+      return;
+    }
+    if (isWidgetOpen) return;
     if (e.key === "f" || e.key === "F") {
       e.preventDefault();
       toggleFullscreen();
@@ -968,6 +987,154 @@
       setFullscreenUI(false);
     }
   });
+
+  // --- Widget Builder & Mini-Window Controller ---
+  const widgetState = {
+    theme: "light",
+    tz: "WIB",
+  };
+
+  function getWidgetUrl(absolute = true) {
+    const rel = `./widget.html?theme=${encodeURIComponent(widgetState.theme)}&tz=${encodeURIComponent(widgetState.tz)}`;
+    if (!absolute) return rel;
+    try {
+      return new URL(rel, window.location.href).href;
+    } catch {
+      return rel;
+    }
+  }
+
+  function getWidgetEmbedSnippet() {
+    const src = getWidgetUrl(true);
+    return `<iframe src="${src}" width="520" height="190" style="border:0;max-width:100%;overflow:hidden;" loading="lazy" title="Widget Hitung Mundur Tahun Baru 2027"></iframe>`;
+  }
+
+  function refreshWidgetBuilder() {
+    if (!dom.widgetModal) return;
+
+    dom.wThemeBtns.forEach((btn) => {
+      const active = btn.getAttribute("data-wtheme") === widgetState.theme;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+
+    dom.wTzBtns.forEach((btn) => {
+      const active = btn.getAttribute("data-wtz") === widgetState.tz;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+
+    if (dom.widgetPreviewWrap) {
+      dom.widgetPreviewWrap.classList.toggle("is-checker", widgetState.theme === "transparent");
+    }
+
+    if (dom.widgetPreviewFrame) {
+      const nextRel = getWidgetUrl(false);
+      if (dom.widgetPreviewFrame.getAttribute("src") !== nextRel) {
+        dom.widgetPreviewFrame.setAttribute("src", nextRel);
+      }
+    }
+
+    if (dom.widgetEmbedCode) {
+      dom.widgetEmbedCode.textContent = getWidgetEmbedSnippet();
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch {
+      // Ignore copy fallback failure
+    }
+    document.body.removeChild(ta);
+  }
+
+  function copyTextWithFeedback(text, button, doneLabel) {
+    const originalLabel = button.dataset.origLabel || button.textContent;
+    button.dataset.origLabel = originalLabel;
+
+    const showDone = () => {
+      button.textContent = doneLabel;
+      window.clearTimeout(button._copyTimer);
+      button._copyTimer = window.setTimeout(() => {
+        button.textContent = originalLabel;
+      }, 1800);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(showDone).catch(() => {
+        fallbackCopy(text);
+        showDone();
+      });
+    } else {
+      fallbackCopy(text);
+      showDone();
+    }
+  }
+
+  function setWidgetModalOpen(open) {
+    if (!dom.widgetModal) return;
+    if (open) {
+      widgetState.theme = state.theme;
+      widgetState.tz = state.tz;
+      refreshWidgetBuilder();
+      dom.widgetModal.classList.remove("is-hidden");
+      document.body.style.overflow = "hidden";
+    } else {
+      dom.widgetModal.classList.add("is-hidden");
+      document.body.style.overflow = "";
+    }
+  }
+
+  if (dom.widgetOpenBtn) {
+    dom.widgetOpenBtn.addEventListener("click", () => setWidgetModalOpen(true));
+  }
+  if (dom.widgetCloseBtn) {
+    dom.widgetCloseBtn.addEventListener("click", () => setWidgetModalOpen(false));
+  }
+  if (dom.widgetBackdrop) {
+    dom.widgetBackdrop.addEventListener("click", () => setWidgetModalOpen(false));
+  }
+
+  dom.wThemeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      widgetState.theme = btn.getAttribute("data-wtheme") || "light";
+      refreshWidgetBuilder();
+    });
+  });
+
+  dom.wTzBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      widgetState.tz = btn.getAttribute("data-wtz") || "WIB";
+      refreshWidgetBuilder();
+    });
+  });
+
+  if (dom.widgetCopyEmbed) {
+    dom.widgetCopyEmbed.addEventListener("click", () => {
+      copyTextWithFeedback(getWidgetEmbedSnippet(), dom.widgetCopyEmbed, "Kode Tersalin");
+    });
+  }
+
+  if (dom.widgetCopyUrl) {
+    dom.widgetCopyUrl.addEventListener("click", () => {
+      copyTextWithFeedback(getWidgetUrl(true), dom.widgetCopyUrl, "URL Tersalin");
+    });
+  }
+
+  if (dom.widgetPopoutBtn) {
+    dom.widgetPopoutBtn.addEventListener("click", () => {
+      const url = getWidgetUrl(false);
+      window.open(url, "countdown2027_widget", "width=560,height=210,menubar=no,toolbar=no,location=no,status=no");
+    });
+  }
 
   // --- Initialize ---
   let initialTz = detectIndonesianZone();
