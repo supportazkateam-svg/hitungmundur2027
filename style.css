@@ -775,6 +775,65 @@ body[data-theme="dark"].is-celebrating .celebration-dark-btn {
   }
 }
 
+/* ==========================================================================
+   6. Countdown-Focused Fullscreen Mode
+   ========================================================================== */
+
+body.is-fullscreen {
+  overflow: hidden;
+}
+
+body.is-fullscreen .swiss-frame {
+  max-width: 100%;
+  height: 100vh;
+  border-left: none;
+  border-right: none;
+}
+
+body.is-fullscreen .hero-intro {
+  display: none;
+}
+
+body.is-fullscreen .editorial-main {
+  grid-template-rows: 1fr auto;
+  min-height: 0;
+}
+
+body.is-fullscreen .countdown-stage {
+  min-height: 0;
+  justify-content: center;
+}
+
+body.is-fullscreen .countdown-grid {
+  height: 100%;
+}
+
+body.is-fullscreen .time-block {
+  min-height: 0;
+  justify-content: center;
+  gap: clamp(16px, 2.5vh, 32px);
+}
+
+body.is-fullscreen .time-digits {
+  font-size: clamp(68px, 12.2vw, 192px);
+  margin-top: 0;
+}
+
+body.is-fullscreen .celebration-view {
+  height: 100%;
+  align-content: center;
+}
+
+body.is-fullscreen .progress-section {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+body.is-fullscreen .footer-bar {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .live-dot,
   .digit-track.is-rolling,

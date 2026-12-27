@@ -68,6 +68,12 @@
     audioIconOff: document.getElementById("audio-icon-off"),
     audioIconOn: document.getElementById("audio-icon-on"),
 
+    fullscreenBtn: document.getElementById("fullscreen-btn"),
+    fsLabel: document.getElementById("fs-label"),
+    fsIconEnter: document.getElementById("fs-icon-enter"),
+    fsIconExit: document.getElementById("fs-icon-exit"),
+    countdownStage: document.getElementById("countdown-stage"),
+
     launchBtn: document.getElementById("launch-btn"),
     simBtn: document.getElementById("sim-btn"),
     simBtnLabel: document.getElementById("sim-btn-label"),
@@ -894,6 +900,73 @@
     dom.simBtn.setAttribute("aria-pressed", String(isStarting));
     dom.simBtnLabel.textContent = isStarting ? "Kembali ke Real-Time" : "Simulasi 2027";
     updateClock();
+  });
+
+  // --- Fullscreen Countdown Focus Mode ---
+  function getNativeFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  function setFullscreenUI(isFull) {
+    document.body.classList.toggle("is-fullscreen", isFull);
+    dom.fullscreenBtn.classList.toggle("is-active", isFull);
+    dom.fullscreenBtn.setAttribute("aria-pressed", String(isFull));
+    dom.fsLabel.textContent = isFull ? "Keluar" : "Penuh";
+    dom.fsIconEnter.classList.toggle("is-hidden", isFull);
+    dom.fsIconExit.classList.toggle("is-hidden", !isFull);
+
+    if (isFull && dom.countdownStage) {
+      window.requestAnimationFrame(() => {
+        dom.countdownStage.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+  }
+
+  function toggleFullscreen() {
+    const isCurrentlyFull = Boolean(getNativeFullscreenElement()) || document.body.classList.contains("is-fullscreen");
+    if (!isCurrentlyFull) {
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      setFullscreenUI(true);
+      if (req) {
+        try {
+          const p = req.call(el);
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        } catch {
+          // Keep CSS fullscreen fallback active
+        }
+      }
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (getNativeFullscreenElement() && exit) {
+        try {
+          const p = exit.call(document);
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        } catch {
+          // Fallback below
+        }
+      }
+      setFullscreenUI(false);
+    }
+  }
+
+  dom.fullscreenBtn.addEventListener("click", toggleFullscreen);
+
+  document.addEventListener("fullscreenchange", () => {
+    setFullscreenUI(Boolean(getNativeFullscreenElement()));
+  });
+  document.addEventListener("webkitfullscreenchange", () => {
+    setFullscreenUI(Boolean(getNativeFullscreenElement()));
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    if (e.key === "f" || e.key === "F") {
+      e.preventDefault();
+      toggleFullscreen();
+    } else if (e.key === "Escape" && !getNativeFullscreenElement() && document.body.classList.contains("is-fullscreen")) {
+      setFullscreenUI(false);
+    }
   });
 
   // --- Initialize ---
