@@ -82,10 +82,13 @@
     theme: "light",
     audioEnabled: false,
     userMutedManually: false,
-    isSimulating: false,
+    simTargetUtcMs: null,
     celebrating: false,
+    lastTickSec: null,
     prevValues: { d: null, h: null, m: null, s: null },
   };
+
+  const secondsBlock = dom.valSeconds ? dom.valSeconds.closest(".time-block-seconds") : null;
 
   function pad2(value) {
     return String(Math.max(0, Math.floor(value))).padStart(2, "0");
@@ -107,11 +110,72 @@
     let poolIndex = 0;
     let lastPlayAt = 0;
     let celebrationLoop = null;
+    let audioCtx = null;
 
     for (let i = 0; i < POOL_SIZE; i++) {
       const el = new Audio(AUDIO_SRC);
       el.preload = "auto";
       pool.push(el);
+    }
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const Ctor = window.AudioContext || window.webkitAudioContext;
+        if (Ctor) audioCtx = new Ctor();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playCountdownTick(secondsLeft) {
+      if (!state.audioEnabled) return;
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const isFinalThree = secondsLeft <= 3;
+      const freqMap = { 3: 880, 2: 987.77, 1: 1174.66 };
+      const freq = isFinalThree ? freqMap[secondsLeft] : 659.25;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = isFinalThree ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(freq, now);
+
+      const peak = isFinalThree ? 0.16 : 0.11;
+      const dur = isFinalThree ? 0.22 : 0.14;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    function playMidnightChime() {
+      if (!state.audioEnabled) return;
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        const start = ctx.currentTime + idx * 0.09;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(0.12, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.9);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.95);
+      });
     }
 
     function playBurst(force = false) {
@@ -161,7 +225,15 @@
       });
     }
 
-    return { playBurst, startCelebrationLoop, stopCelebrationLoop, stopAll };
+    return {
+      ensureAudioContext,
+      playCountdownTick,
+      playMidnightChime,
+      playBurst,
+      startCelebrationLoop,
+      stopCelebrationLoop,
+      stopAll,
+    };
   })();
 
   // =========================================================================
@@ -705,6 +777,9 @@
     if (state.celebrating === enable) return;
     state.celebrating = enable;
     document.body.classList.toggle("is-celebrating", enable);
+    if (enable) {
+      sfx.playMidnightChime();
+    }
     syncCelebrationEffects();
   }
 
@@ -719,32 +794,49 @@
     dom.liveClock.textContent =
       `${pad2(shifted.getUTCHours())}:${pad2(shifted.getUTCMinutes())}:${pad2(shifted.getUTCSeconds())}`;
 
+    const isSim = state.simTargetUtcMs !== null;
+    const activeTargetMs = isSim ? state.simTargetUtcMs : z.targetUtcMs;
+    const diffMs = activeTargetMs - nowUtcMs;
+
     const yearSpan = z.targetUtcMs - z.yearStartUtcMs;
     const rawPct = ((nowUtcMs - z.yearStartUtcMs) / yearSpan) * 100;
-    const clampedPct = state.isSimulating ? 100 : Math.min(100, Math.max(0, rawPct));
+    const clampedPct = diffMs <= 0 ? 100 : Math.min(100, Math.max(0, rawPct));
     dom.progressPct.textContent = `${clampedPct.toFixed(2)}% selesai`;
     dom.progressFill.style.width = `${clampedPct.toFixed(3)}%`;
 
-    const diffMs = z.targetUtcMs - nowUtcMs;
-    if (state.isSimulating || diffMs <= 0) {
+    if (diffMs <= 0) {
+      if (secondsBlock) secondsBlock.classList.remove("is-final-ten");
+      state.lastTickSec = null;
       setCelebrationMode(true);
-      dom.liveLabel.textContent = state.isSimulating ? "SIMULASI" : "2027 LIVE";
+      dom.liveLabel.textContent = isSim ? "SIMULASI" : "2027 LIVE";
       return;
     }
 
     setCelebrationMode(false);
-    dom.liveLabel.textContent = "LIVE";
+    dom.liveLabel.textContent = isSim ? "SIMULASI 10S" : "LIVE";
 
-    const totalSec = Math.floor(diffMs / 1000);
-    const days = Math.floor(totalSec / 86400);
-    const hours = Math.floor((totalSec % 86400) / 3600);
-    const minutes = Math.floor((totalSec % 3600) / 60);
-    const seconds = totalSec % 60;
+    const totalSec = Math.ceil(diffMs / 1000);
+    const displaySec = Math.floor(diffMs / 1000);
+    const days = Math.floor(displaySec / 86400);
+    const hours = Math.floor((displaySec % 86400) / 3600);
+    const minutes = Math.floor((displaySec % 3600) / 60);
+    const seconds = displaySec % 60;
 
     updateDigitWithTransition(pad2(days), "d");
     updateDigitWithTransition(pad2(hours), "h");
     updateDigitWithTransition(pad2(minutes), "m");
     updateDigitWithTransition(pad2(seconds), "s");
+
+    if (totalSec <= 10 && totalSec >= 1) {
+      if (secondsBlock) secondsBlock.classList.add("is-final-ten");
+      if (state.lastTickSec !== totalSec) {
+        state.lastTickSec = totalSec;
+        sfx.playCountdownTick(totalSec);
+      }
+    } else {
+      if (secondsBlock) secondsBlock.classList.remove("is-final-ten");
+      state.lastTickSec = null;
+    }
   }
 
   // --- Event Listeners ---
@@ -761,6 +853,8 @@
     updateAudioUI();
 
     if (state.audioEnabled) {
+      sfx.ensureAudioContext();
+      sfx.playCountdownTick(10);
       if (state.celebrating && state.theme === "dark") {
         sfx.startCelebrationLoop();
       }
@@ -782,17 +876,23 @@
   });
 
   dom.simBtn.addEventListener("click", () => {
-    state.isSimulating = !state.isSimulating;
-    dom.simBtn.classList.toggle("is-active", state.isSimulating);
-    dom.simBtn.setAttribute("aria-pressed", String(state.isSimulating));
-    dom.simBtnLabel.textContent = state.isSimulating ? "Kembali ke Real-Time" : "Simulasi 2027";
-
-    // Enable fireworks audio automatically during Dark Mode simulation unless muted manually
-    if (state.isSimulating && state.theme === "dark" && !state.userMutedManually) {
-      state.audioEnabled = true;
-      updateAudioUI();
+    const isStarting = state.simTargetUtcMs === null;
+    if (isStarting) {
+      state.simTargetUtcMs = Date.now() + 10200;
+      state.lastTickSec = null;
+      if (!state.userMutedManually) {
+        state.audioEnabled = true;
+        updateAudioUI();
+        sfx.ensureAudioContext();
+      }
+    } else {
+      state.simTargetUtcMs = null;
+      state.lastTickSec = null;
     }
 
+    dom.simBtn.classList.toggle("is-active", isStarting);
+    dom.simBtn.setAttribute("aria-pressed", String(isStarting));
+    dom.simBtnLabel.textContent = isStarting ? "Kembali ke Real-Time" : "Simulasi 2027";
     updateClock();
   });
 

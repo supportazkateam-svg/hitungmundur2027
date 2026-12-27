@@ -423,6 +423,10 @@ body[data-theme="light"].is-celebrating #confetti-canvas {
   color: var(--accent);
 }
 
+.time-block-seconds.is-final-ten .time-digits {
+  color: var(--accent);
+}
+
 .time-digits {
   font-family: var(--font-mono);
   font-size: clamp(54px, 8.6vw, 124px);
